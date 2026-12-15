@@ -1,0 +1,180 @@
+﻿<Window x:Class="mp4Edit.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:mp4Edit"
+        mc:Ignorable="d"
+        Title="mp4Edit – video loop maker" Icon="/mp4Edit.ico" Height="780" Width="1240" MinWidth="1100" MinHeight="620"
+        Background="#1B1B1B" Foreground="{StaticResource TextBrush}" FontFamily="Segoe UI" FontSize="13"
+        AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop"
+        PreviewKeyDown="Window_PreviewKeyDown" Closing="Window_Closing">
+    <Grid Margin="14">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="330"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- File bar -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,10">
+            <Button Content="Open video…" Click="Open_Click" DockPanel.Dock="Left"/>
+            <TextBlock x:Name="FileNameText" VerticalAlignment="Center" Margin="6,0,0,0"
+                       Foreground="{StaticResource SubtleTextBrush}" TextTrimming="CharacterEllipsis"
+                       Text="No video open"/>
+        </DockPanel>
+
+        <!-- Player -->
+        <Border Grid.Row="1" Background="Black" CornerRadius="4" ClipToBounds="True">
+            <Grid>
+                <MediaElement x:Name="Player" LoadedBehavior="Manual" UnloadedBehavior="Close"
+                              ScrubbingEnabled="True" IsMuted="True" Stretch="Uniform"
+                              MediaOpened="Player_MediaOpened" MediaEnded="Player_MediaEnded"
+                              MediaFailed="Player_MediaFailed"/>
+                <TextBlock x:Name="DropHint" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="#777" FontSize="16" TextAlignment="Center"
+                           Text="Open an MP4, or drop one here"/>
+            </Grid>
+        </Border>
+
+        <!-- Timeline -->
+        <local:RangeTimeline x:Name="Timeline" Grid.Row="2" Height="62" Margin="0,8,0,0"
+                             RangeChanged="Timeline_RangeChanged" SeekRequested="Timeline_SeekRequested"/>
+
+        <!-- Main actions: play, and set the markers (in their own colour, because they change the selection) -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,8,0,0">
+            <Button x:Name="PlayButton" Content="▶ Play" Width="100" Click="Play_Click" IsEnabled="False"
+                    ToolTip="Play or pause (Space)" Margin="0,0,18,0"/>
+            <Button x:Name="SetStartButton" Content="Set start here" Style="{StaticResource MarkerButton}"
+                    Click="SetStart_Click" IsEnabled="False" ToolTip="Move the start marker to the playhead (I)"/>
+            <Button x:Name="SetEndButton" Content="Set end here" Style="{StaticResource MarkerButton}"
+                    Click="SetEnd_Click" IsEnabled="False" ToolTip="Move the end marker to the playhead (O)"/>
+        </StackPanel>
+
+        <!-- Moving around: frames, seconds, markers, each as a pair -->
+        <DockPanel Grid.Row="4" Margin="0,8,0,0" LastChildFill="False">
+            <Button x:Name="BackFrameButton" Content="‹ Frame" Click="BackFrame_Click" IsEnabled="False"
+                    ToolTip="Back one frame (←)"/>
+            <Button x:Name="ForwardFrameButton" Content="Frame ›" Click="ForwardFrame_Click" IsEnabled="False"
+                    ToolTip="Forward one frame (→)" Margin="0,0,18,0"/>
+            <Button x:Name="Back1sButton" Content="« 1 s" Click="Back1s_Click" IsEnabled="False"
+                    ToolTip="Back one second (Shift + ←)"/>
+            <Button x:Name="Forward1sButton" Content="1 s »" Click="Forward1s_Click" IsEnabled="False"
+                    ToolTip="Forward one second (Shift + →)" Margin="0,0,18,0"/>
+            <Button x:Name="GoStartButton" Content="Go to start" Click="GoStart_Click" IsEnabled="False"
+                    ToolTip="Move the playhead to the start marker (Home)"/>
+            <Button x:Name="GoEndButton" Content="Go to end" Click="GoEnd_Click" IsEnabled="False"
+                    ToolTip="Move the playhead to the end marker (End)"/>
+            <TextBlock x:Name="TimeText" DockPanel.Dock="Right" VerticalAlignment="Center" FontFamily="Consolas"
+                       Text="00:00.00 / 00:00.00"/>
+        </DockPanel>
+
+        <!-- Options and readouts -->
+        <DockPanel Grid.Row="5" Margin="0,8,0,0" LastChildFill="False">
+            <CheckBox x:Name="LoopPreviewCheck" Content="Loop selection" IsChecked="True" Margin="0,0,14,0"
+                      ToolTip="While playing, jump back to the start marker at the end marker"/>
+            <TextBlock x:Name="SelectionText" DockPanel.Dock="Right" VerticalAlignment="Center" FontWeight="SemiBold"
+                       FontFamily="Consolas"/>
+        </DockPanel>
+
+        <!-- Export settings -->
+        <Border Grid.Column="1" Grid.RowSpan="6" Margin="14,0,0,0" Background="{StaticResource PanelBrush}" CornerRadius="6">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14,6,14,14">
+                <StackPanel>
+                    <TextBlock Text="Loop smoothing" Style="{StaticResource SectionHeading}"/>
+                    <RadioButton x:Name="CrossfadeRadio" GroupName="Smooth" IsChecked="True" Checked="Option_Changed"
+                                 Content="Crossfade (no visible seam)"/>
+                    <RadioButton x:Name="FadeRadio" GroupName="Smooth" Checked="Option_Changed"
+                                 Content="Fade to black and back in"/>
+                    <RadioButton x:Name="NoSmoothRadio" GroupName="Smooth" Checked="Option_Changed"
+                                 Content="None (hard cut)"/>
+
+                    <DockPanel Margin="0,8,0,0">
+                        <TextBlock Text="Transition length" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="TransitionText" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <Slider x:Name="TransitionSlider" Minimum="0.3" Maximum="3" Value="1" SmallChange="0.1" LargeChange="0.5"
+                            TickFrequency="0.1" IsSnapToTickEnabled="True" ValueChanged="Option_Changed"/>
+
+                    <TextBlock Text="Shape" Style="{StaticResource SectionHeading}"/>
+                    <ComboBox x:Name="ShapeCombo" SelectedIndex="0" SelectionChanged="Option_Changed">
+                        <ComboBoxItem Content="Keep as it is"/>
+                        <ComboBoxItem Content="Portrait 9:16 (crop the centre)"/>
+                        <ComboBoxItem Content="Landscape 16:9 (crop the centre)"/>
+                    </ComboBox>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
+                               Text="Export once in each shape to get landscape and portrait versions for the site."/>
+
+                    <TextBlock Text="Size" Style="{StaticResource SectionHeading}"/>
+                    <ComboBox x:Name="SizeCombo" SelectedIndex="0" SelectionChanged="Option_Changed">
+                        <ComboBoxItem Content="1080p (full HD)" Tag="1080"/>
+                        <ComboBoxItem Content="720p" Tag="720"/>
+                        <ComboBoxItem Content="540p" Tag="540"/>
+                        <ComboBoxItem Content="Keep the original size" Tag="0"/>
+                    </ComboBox>
+
+                    <TextBlock Text="Frame rate" Style="{StaticResource SectionHeading}"/>
+                    <ComboBox x:Name="FpsCombo" SelectedIndex="2" SelectionChanged="Option_Changed">
+                        <ComboBoxItem Content="24 fps (smallest)" Tag="24"/>
+                        <ComboBoxItem Content="25 fps" Tag="25"/>
+                        <ComboBoxItem Content="30 fps" Tag="30"/>
+                    </ComboBox>
+
+                    <DockPanel Margin="0,14,0,4">
+                        <TextBlock Text="Compression" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="CrfText" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <Slider x:Name="CrfSlider" Minimum="20" Maximum="36" Value="28" SmallChange="1" LargeChange="2"
+                            TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="Option_Changed"/>
+                    <DockPanel>
+                        <TextBlock Text="Better quality" Style="{StaticResource Hint}"/>
+                        <TextBlock Text="Smaller file" Style="{StaticResource Hint}" HorizontalAlignment="Right"/>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,0"
+                               Text="The dark overlay on the site hides compression artefacts, so you can usually go harder than looks comfortable here."/>
+
+                    <TextBlock Text="Sound" Style="{StaticResource SectionHeading}"/>
+                    <CheckBox x:Name="AudioCheck" Content="Keep sound" IsChecked="False" Checked="Audio_Changed" Unchecked="Audio_Changed"
+                              ToolTip="Leave off for website backgrounds: browsers only autoplay silent video"/>
+                    <TextBlock x:Name="AudioHint" Style="{StaticResource Hint}" Margin="0,2,0,0"
+                               Text="Off for website backgrounds. Turn on to keep the sound when cropping or trimming a video for other uses. It fades or crossfades along with the picture. The preview plays sound only when this is on."/>
+                    <Button x:Name="ExportMp3Button" Content="Export sound only (MP3)…" Click="ExportMp3_Click" IsEnabled="False"
+                            HorizontalAlignment="Left" Margin="0,8,0,0" ToolTipService.ShowOnDisabled="True"/>
+
+                    <CheckBox x:Name="PosterCheck" Content="Also save a still image (JPEG)" IsChecked="True" Margin="0,14,0,0"
+                              ToolTip="The first frame of the loop, to show while the video loads or for visitors with reduced motion"/>
+
+                    <Border Background="#1F1F1F" CornerRadius="4" Padding="10" Margin="0,14,0,0">
+                        <StackPanel>
+                            <TextBlock x:Name="OutputLengthText" Text="Open a video to start."/>
+                            <TextBlock x:Name="ValidationText" Foreground="#FFB454" TextWrapping="Wrap" Margin="0,4,0,0"
+                                       Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <Button x:Name="PreviewButton" Content="Preview loop" Click="Preview_Click" IsEnabled="False"
+                                Padding="14,8" ToolTip="Make a quick version with these settings and play it looping, before exporting"/>
+                        <Button x:Name="ExportButton" Content="Export loop…" Style="{StaticResource PrimaryButton}"
+                                Click="Export_Click" IsEnabled="False"/>
+                        <Button x:Name="CancelButton" Content="Cancel" Click="Cancel_Click" Visibility="Collapsed"/>
+                    </StackPanel>
+                    <ProgressBar x:Name="ExportProgress" Height="6" Margin="0,10,0,0" Maximum="1" Visibility="Collapsed"
+                                 Foreground="{StaticResource AccentBrush}" Background="#333" BorderThickness="0"/>
+                    <TextBlock x:Name="StatusText" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    <StackPanel x:Name="ResultPanel" Orientation="Horizontal" Margin="0,8,0,0" Visibility="Collapsed">
+                        <Button Content="Play result" Click="PlayResult_Click"/>
+                        <Button Content="Show in folder" Click="ShowInFolder_Click"/>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</Window>

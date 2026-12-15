@@ -1,0 +1,2 @@
+ffmpeg 9.1 essentials build from https://www.gyan.dev/ffmpeg/builds/ (downloaded 10 December 2026).
+Licensed under the GNU GPL version 3 (see LICENSE.txt). Source code: https://ffmpeg.org/download.html and https://github.com/FFmpeg/FFmpeg

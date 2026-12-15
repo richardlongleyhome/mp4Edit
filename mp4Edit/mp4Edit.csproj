@@ -1,0 +1,44 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyTitle>mp4Edit – video loop maker</AssemblyTitle>
+    <!-- Drawn by icon\make-icon.ps1 -->
+    <ApplicationIcon>mp4Edit.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Also used by the windows for their title bar and taskbar icon. -->
+    <Resource Include="mp4Edit.ico" />
+    <None Remove="icon\**" />
+  </ItemGroup>
+
+  <!--
+    Publishing (dotnet publish -c Release) makes one mp4Edit.exe that needs nothing installed:
+    the .NET runtime and ffmpeg are both inside it.
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="System.IO" />
+  </ItemGroup>
+
+  <!-- ffmpeg travels inside the app and is unpacked on first run (see FfmpegLocator). -->
+  <ItemGroup Condition="Exists('ffmpeg\ffmpeg.exe')">
+    <EmbeddedResource Include="ffmpeg\ffmpeg.exe" LogicalName="mp4Edit.ffmpeg.ffmpeg.exe" />
+    <EmbeddedResource Include="ffmpeg\LICENSE.txt" LogicalName="mp4Edit.ffmpeg.LICENSE.txt" />
+    <EmbeddedResource Include="ffmpeg\SOURCE.txt" LogicalName="mp4Edit.ffmpeg.SOURCE.txt" />
+  </ItemGroup>
+
+</Project>
